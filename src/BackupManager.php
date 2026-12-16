@@ -42,20 +42,29 @@ final class BackupManager
 
         $started = microtime(true);
         $temporary = [];
+        $workspace = null;
+
+        // Dumps hold the whole database: files created while backing up
+        // (including those written by mysqldump / pg_dump, which inherit the
+        // umask) must be readable by the owner only.
+        $previousUmask = umask(0077);
 
         try {
             $settings = $this->connectionConfig($connection);
             $dumper = (new DumperFactory((array) $this->config->get('db-backup', [])))->for($connection, $settings);
 
-            $base = $this->temporaryDirectory().DIRECTORY_SEPARATOR.'db-backup-'.Str::random(16);
+            $workspace = $this->privateDirectory();
+            $base = $workspace.DIRECTORY_SEPARATOR.'db-backup-'.Str::random(16);
             $dumpFile = $temporary[] = $base.'.'.$dumper->extension();
             $dumper->dump($settings, $dumpFile);
+            @chmod($dumpFile, 0600);
 
             $upload = $dumpFile;
 
             if ($gzip) {
                 $upload = $temporary[] = $dumpFile.'.gz';
                 Gzip::compress($dumpFile, $upload);
+                @chmod($upload, 0600);
             }
 
             $now = Date::now()->toImmutable();
@@ -73,6 +82,12 @@ final class BackupManager
                     @unlink($file);
                 }
             }
+
+            if ($workspace !== null && is_dir($workspace)) {
+                @rmdir($workspace);
+            }
+
+            umask($previousUmask);
         }
 
         $this->events->dispatch(new BackupSucceeded($backup, microtime(true) - $started));
@@ -243,6 +258,23 @@ final class BackupManager
         }
 
         return rtrim($directory, '/\\');
+    }
+
+    /**
+     * A fresh directory only the current user can enter, so other accounts
+     * on a shared server cannot read the dump while it is being written.
+     */
+    private function privateDirectory(): string
+    {
+        $directory = $this->temporaryDirectory().DIRECTORY_SEPARATOR.'db-backup-'.Str::random(16);
+
+        if (! @mkdir($directory, 0700) && ! is_dir($directory)) {
+            throw BackupFailed::because("Temporary directory [{$directory}] cannot be created.");
+        }
+
+        @chmod($directory, 0700);
+
+        return $directory;
     }
 
     private function option(string $key, mixed $default = null): mixed

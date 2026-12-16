@@ -4,6 +4,16 @@ All notable changes to `asimcreative/laravel-db-backup-command` are documented i
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## 1.0.1 - 2026-12-16
+
+### Security
+
+- Temporary dump files are now written to a fresh directory with mode 0700 inside the temp directory, under umask 0077, so the dump and its `.gz` are readable by the owner only (mode 0600) while a backup runs. Before, they were created in the shared temp directory with the default umask, which on many shared hosts made them world-readable. The directory is removed afterwards.
+
+### Changed
+
+- README: install from GitHub through a Composer VCS repository (the package is not on Packagist yet), removed the Packagist badges, and documented that encryption is not built in and that the MySQL/PostgreSQL dump tools are not run by the test suite.
+
 ## 1.0.0 - 2026-12-16
 
 ### Added
