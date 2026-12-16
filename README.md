@@ -1,10 +1,8 @@
 # Laravel DB Backup Command
 
-[![Latest Version on Packagist](https://img.shields.io/packagist/v/asimcreative/laravel-db-backup-command.svg?style=flat-square)](https://packagist.org/packages/asimcreative/laravel-db-backup-command)
-[![PHP Version](https://img.shields.io/packagist/php-v/asimcreative/laravel-db-backup-command.svg?style=flat-square)](https://packagist.org/packages/asimcreative/laravel-db-backup-command)
+[![PHP 8.2+](https://img.shields.io/badge/PHP-8.2%2B-777BB4?style=flat-square&logo=php&logoColor=white)](https://www.php.net)
 [![Laravel](https://img.shields.io/badge/laravel-12.x%20%7C%2013.x-FF2D20?style=flat-square&logo=laravel&logoColor=white)](https://laravel.com)
-[![Total Downloads](https://img.shields.io/packagist/dt/asimcreative/laravel-db-backup-command.svg?style=flat-square)](https://packagist.org/packages/asimcreative/laravel-db-backup-command)
-[![License](https://img.shields.io/packagist/l/asimcreative/laravel-db-backup-command.svg?style=flat-square)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](LICENSE)
 
 Back up your Laravel database with one artisan command: `php artisan db:backup` dumps MySQL, MariaDB, PostgreSQL or SQLite with the native dump tool, gzips it, stores it on any filesystem disk (local, S3, FTP, SFTP, Spaces, R2) and rotates old backups with a daily/weekly/monthly policy. You get an email when a backup fails.
 
@@ -38,8 +36,11 @@ php artisan db:backup:clean --dry-run       # what rotation would delete
 ## Installation
 
 ```bash
-composer require asimcreative/laravel-db-backup-command
+composer config repositories.laravel-db-backup-command vcs https://github.com/asimcreative/laravel-db-backup-command
+composer require asimcreative/laravel-db-backup-command:^1.0
 ```
+
+Not on Packagist yet, so Composer installs it straight from GitHub.
 
 Optionally publish the config file:
 
@@ -232,6 +233,12 @@ gunzip -c sqlite-2026-12-16-020000.sqlite.gz > database/database.sqlite
 **Is the password visible in `ps` while the dump runs?**
 No. MySQL and MariaDB get it from a temporary option file (mode 0600, deleted afterwards) passed with `--defaults-extra-file`. PostgreSQL gets it in the `PGPASSWORD` environment variable of the child process. Tools are started with an argument list, never through a shell.
 
+**Who can read the dump while it is being made?**
+Only the account that runs the command. The dump and its `.gz` are written to a fresh directory with mode 0700 inside the temp directory, the files are created with umask 0077 (mode 0600, and the dump tools inherit that umask), and the directory is removed when the backup finishes or fails. On Windows these Unix modes do not apply; the files inherit the temp folder's ACL.
+
+**Are backups encrypted?**
+No, encryption is not built in. The stored file is a plain (gzipped) dump, so anyone who can read the disk can read your data. Use a disk with server-side encryption (for example an S3 bucket with SSE enabled), restrict who can access the disk, or encrypt the stored files with your own tooling.
+
 **Does a MySQL dump lock my tables?**
 The default options include `--single-transaction`, which takes a consistent snapshot of InnoDB tables without locking them. MyISAM tables are still locked while they are read.
 
@@ -254,7 +261,7 @@ composer install
 composer test
 ```
 
-The SQLite path runs for real: a database is dumped with `VACUUM INTO`, gzipped, stored on a fake disk, restored and read back. The MySQL and PostgreSQL paths are covered by command-building unit tests and by feature tests with a faked process that writes the dump file, so the rest of the pipeline (option file, gzip, upload, rotation, notifications) runs for real.
+The SQLite path runs for real: a database is dumped with `VACUUM INTO`, gzipped, stored on a fake disk, restored and read back. The MySQL and PostgreSQL paths are covered by command-building unit tests and by feature tests with a faked process that writes the dump file, so the rest of the pipeline (option file, gzip, upload, rotation, notifications) runs for real. The MySQL, MariaDB and PostgreSQL dump tools themselves are not run by the test suite.
 
 ## Changelog
 
