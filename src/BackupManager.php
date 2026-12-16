@@ -11,6 +11,7 @@ use AsimCreative\DbBackup\Exceptions\BackupFailed;
 use AsimCreative\DbBackup\Notifications\BackupFailedNotification;
 use AsimCreative\DbBackup\Support\Gzip;
 use Illuminate\Contracts\Config\Repository as Config;
+use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Filesystem\Factory as FilesystemFactory;
 use Illuminate\Contracts\Filesystem\Filesystem;
@@ -57,10 +58,11 @@ final class BackupManager
                 Gzip::compress($dumpFile, $upload);
             }
 
-            $path = $this->directory().Backup::filename($this->prefix(), $connection, Date::now(), $dumper->extension(), $gzip);
+            $now = Date::now()->toImmutable();
+            $path = $this->directory().Backup::filename($this->prefix(), $connection, $now, $dumper->extension(), $gzip);
             $this->upload($disk, $path, $upload);
 
-            $backup = new Backup($disk, $path, $connection, Date::now()->toImmutable(), (int) filesize($upload));
+            $backup = new Backup($disk, $path, $connection, $now, (int) filesize($upload));
         } catch (Throwable $e) {
             $this->failed($connection, $disk, $e);
 
@@ -207,7 +209,10 @@ final class BackupManager
         try {
             Notification::route('mail', $recipients)->notify(new $class($event));
         } catch (Throwable $notificationError) {
-            report($notificationError);
+            // A broken mail setup must not hide the backup error itself.
+            if (app()->bound(ExceptionHandler::class)) {
+                app(ExceptionHandler::class)->report($notificationError);
+            }
         }
     }
 
