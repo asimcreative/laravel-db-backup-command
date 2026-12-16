@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AsimCreative\DbBackup;
 
 use Carbon\CarbonImmutable;
+use DateTimeImmutable;
 use DateTimeInterface;
 
 /**
@@ -41,13 +42,14 @@ final class Backup
             return null;
         }
 
-        $createdAt = CarbonImmutable::createFromFormat('!'.self::DATE_FORMAT, $matches[1]);
+        $date = DateTimeImmutable::createFromFormat('!'.self::DATE_FORMAT, $matches[1]);
 
-        if ($createdAt === null || $createdAt->format(self::DATE_FORMAT) !== $matches[1]) {
+        // Rejects overflowing values such as month 13.
+        if ($date === false || $date->format(self::DATE_FORMAT) !== $matches[1]) {
             return null;
         }
 
-        return new self($disk, $path, $connection, $createdAt, $size);
+        return new self($disk, $path, $connection, CarbonImmutable::instance($date), $size);
     }
 
     public function filenameOnly(): string
