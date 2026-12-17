@@ -88,7 +88,7 @@ jobs:
         run: composer test
 
   databases:
-    name: Real MySQL 8.4 and PostgreSQL 16 servers
+    name: Real MySQL 8.4 and PostgreSQL 18 servers
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -102,8 +102,10 @@ jobs:
         options: >-
           --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci-only"
           --health-interval=5s --health-timeout=5s --health-retries=30
+      # Same major version as the runner's pg_dump: a plain dump from a
+      # newer pg_dump may use settings an older server does not know.
       postgres:
-        image: postgres:16
+        image: postgres:18
         env:
           POSTGRES_PASSWORD: ci-only
           POSTGRES_DB: db_backup_test

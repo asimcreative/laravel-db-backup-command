@@ -261,7 +261,7 @@ composer install
 composer test
 ```
 
-The SQLite path runs for real: a database is dumped with `VACUUM INTO`, gzipped, stored on a fake disk, restored and read back. The MySQL and PostgreSQL paths are covered by command-building unit tests and by feature tests with a faked process that writes the dump file, so the rest of the pipeline (option file, gzip, upload, rotation, notifications) runs for real. `tests/Feature/RealServerBackupTest.php` also backs up a real MySQL and PostgreSQL server with the real `mysqldump` and `pg_dump`, restores the dump with the `mysql` / `psql` client and reads the rows back. It is skipped unless you point it at a server; CI runs it against MySQL 8.4 and PostgreSQL 16 on every push. MariaDB's `mariadb-dump` is not run by the tests.
+The SQLite path runs for real: a database is dumped with `VACUUM INTO`, gzipped, stored on a fake disk, restored and read back. The MySQL and PostgreSQL paths are covered by command-building unit tests and by feature tests with a faked process that writes the dump file, so the rest of the pipeline (option file, gzip, upload, rotation, notifications) runs for real. `tests/Feature/RealServerBackupTest.php` also backs up a real MySQL and PostgreSQL server with the real `mysqldump` and `pg_dump`, restores the dump with the `mysql` / `psql` client and reads the rows back. It is skipped unless you point it at a server; CI runs it against MySQL 8.4 and PostgreSQL 18 on every push. MariaDB's `mariadb-dump` is not run by the tests.
 
 ```bash
 DB_BACKUP_TEST_MYSQL_HOST=127.0.0.1 DB_BACKUP_TEST_MYSQL_PASSWORD=secret \
