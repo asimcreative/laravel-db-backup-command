@@ -1,5 +1,8 @@
 # Laravel DB Backup Command
 
+[![CI](https://github.com/asimcreative/laravel-db-backup-command/actions/workflows/ci.yml/badge.svg)](https://github.com/asimcreative/laravel-db-backup-command/actions/workflows/ci.yml)
+[![Latest Version](https://img.shields.io/packagist/v/asimcreative/laravel-db-backup-command.svg)](https://packagist.org/packages/asimcreative/laravel-db-backup-command)
+[![Total Downloads](https://img.shields.io/packagist/dt/asimcreative/laravel-db-backup-command.svg)](https://packagist.org/packages/asimcreative/laravel-db-backup-command)
 [![PHP 8.2+](https://img.shields.io/badge/PHP-8.2%2B-777BB4?style=flat-square&logo=php&logoColor=white)](https://www.php.net)
 [![Laravel](https://img.shields.io/badge/laravel-12.x%20%7C%2013.x-FF2D20?style=flat-square&logo=laravel&logoColor=white)](https://laravel.com)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](LICENSE)
@@ -36,11 +39,8 @@ php artisan db:backup:clean --dry-run       # what rotation would delete
 ## Installation
 
 ```bash
-composer config repositories.laravel-db-backup-command vcs https://github.com/asimcreative/laravel-db-backup-command
-composer require asimcreative/laravel-db-backup-command:^1.0
+composer require asimcreative/laravel-db-backup-command
 ```
-
-Not on Packagist yet, so Composer installs it straight from GitHub.
 
 Optionally publish the config file:
 
@@ -261,7 +261,14 @@ composer install
 composer test
 ```
 
-The SQLite path runs for real: a database is dumped with `VACUUM INTO`, gzipped, stored on a fake disk, restored and read back. The MySQL and PostgreSQL paths are covered by command-building unit tests and by feature tests with a faked process that writes the dump file, so the rest of the pipeline (option file, gzip, upload, rotation, notifications) runs for real. The MySQL, MariaDB and PostgreSQL dump tools themselves are not run by the test suite.
+The SQLite path runs for real: a database is dumped with `VACUUM INTO`, gzipped, stored on a fake disk, restored and read back. The MySQL and PostgreSQL paths are covered by command-building unit tests and by feature tests with a faked process that writes the dump file, so the rest of the pipeline (option file, gzip, upload, rotation, notifications) runs for real. `tests/Feature/RealServerBackupTest.php` also backs up a real MySQL and PostgreSQL server with the real `mysqldump` and `pg_dump`, restores the dump with the `mysql` / `psql` client and reads the rows back. It is skipped unless you point it at a server; CI runs it against MySQL 8.4 and PostgreSQL 16 on every push. MariaDB's `mariadb-dump` is not run by the tests.
+
+```bash
+DB_BACKUP_TEST_MYSQL_HOST=127.0.0.1 DB_BACKUP_TEST_MYSQL_PASSWORD=secret \
+DB_BACKUP_TEST_PGSQL_HOST=127.0.0.1 DB_BACKUP_TEST_PGSQL_PASSWORD=secret composer test
+```
+
+Each server needs a `db_backup_test` database (or set `DB_BACKUP_TEST_MYSQL_DATABASE` / `DB_BACKUP_TEST_PGSQL_DATABASE`); `_PORT` and `_USERNAME` default to 3306/`root` and 5432/`postgres`.
 
 ## Changelog
 
