@@ -1,8 +1,12 @@
-# Laravel DB Backup Command
+# Laravel DB Backup Command: php artisan db:backup for MySQL, PostgreSQL and SQLite
+
+Laravel DB Backup Command is a free, open-source package for Laravel 12 and 13 that backs up your database with one artisan command: `php artisan db:backup` dumps MySQL, MariaDB, PostgreSQL or SQLite with the native dump tool, gzips it, stores it on any filesystem disk (local, S3, FTP, SFTP, Spaces, R2) and rotates old backups with a daily/weekly/monthly policy, with an email when a backup fails. It is built by [Muhammad Asim Saleem](https://www.asimsaleem.dev).
 
 [![CI](https://github.com/asimcreative/laravel-db-backup-command/actions/workflows/ci.yml/badge.svg)](https://github.com/asimcreative/laravel-db-backup-command/actions/workflows/ci.yml) [![Latest Version](https://img.shields.io/packagist/v/asimcreative/laravel-db-backup-command.svg)](https://packagist.org/packages/asimcreative/laravel-db-backup-command) [![Total Downloads](https://img.shields.io/packagist/dt/asimcreative/laravel-db-backup-command.svg)](https://packagist.org/packages/asimcreative/laravel-db-backup-command) [![PHP 8.2+](https://img.shields.io/badge/PHP-8.2%2B-777BB4?style=flat-square&logo=php&logoColor=white)](https://www.php.net) [![Laravel](https://img.shields.io/badge/laravel-12.x%20%7C%2013.x-FF2D20?style=flat-square&logo=laravel&logoColor=white)](https://laravel.com) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](LICENSE)
 
-Back up your Laravel database with one artisan command: `php artisan db:backup` dumps MySQL, MariaDB, PostgreSQL or SQLite with the native dump tool, gzips it, stores it on any filesystem disk (local, S3, FTP, SFTP, Spaces, R2) and rotates old backups with a daily/weekly/monthly policy. You get an email when a backup fails.
+```bash
+composer require asimcreative/laravel-db-backup-command
+```
 
 ```bash
 php artisan db:backup                       # dump, gzip, upload, rotate
@@ -225,21 +229,49 @@ gunzip -c sqlite-2026-12-16-020000.sqlite.gz > database/database.sqlite
 
 ## FAQ
 
-**Is the password visible in `ps` while the dump runs?** No. MySQL and MariaDB get it from a temporary option file (mode 0600, deleted afterwards) passed with `--defaults-extra-file`. PostgreSQL gets it in the `PGPASSWORD` environment variable of the child process. Tools are started with an argument list, never through a shell.
+### Is Laravel DB Backup Command free?
 
-**Who can read the dump while it is being made?** Only the account that runs the command. The dump and its `.gz` are written to a fresh directory with mode 0700 inside the temp directory, the files are created with umask 0077 (mode 0600, and the dump tools inherit that umask), and the directory is removed when the backup finishes or fails. On Windows these Unix modes do not apply; the files inherit the temp folder's ACL.
+Yes. It is open source under the MIT License and installs from Packagist with `composer require asimcreative/laravel-db-backup-command`.
 
-**Are backups encrypted?** No, encryption is not built in. The stored file is a plain (gzipped) dump, so anyone who can read the disk can read your data. Use a disk with server-side encryption (for example an S3 bucket with SSE enabled), restrict who can access the disk, or encrypt the stored files with your own tooling.
+### Which Laravel and PHP versions are supported?
 
-**Does a MySQL dump lock my tables?** The default options include `--single-transaction`, which takes a consistent snapshot of InnoDB tables without locking them. MyISAM tables are still locked while they are read.
+Laravel 12 and 13 on PHP 8.2 or newer with `ext-zlib`. CI runs the tests on PHP 8.2, 8.3 and 8.4 with Laravel 12, on PHP 8.3 and 8.4 with Laravel 13, once with the lowest allowed dependency versions, and against real MySQL 8.4 and PostgreSQL 18 servers.
 
-**Shared hosting without `mysqldump`?** The command needs the dump tool. On cPanel hosts it is usually available at `/usr/bin/mysqldump`; set `DB_BACKUP_MYSQLDUMP` to the full path if `PATH` differs for cron jobs.
+### How is this different from spatie/laravel-backup?
 
-**How do I back up two databases?** Schedule the command once per connection: `db:backup --connection=mysql` and `db:backup --connection=analytics`. Rotation is per connection.
+Spatie's package backs up files as well as databases into a zip archive and also monitors backup health. This package only backs up the database: one gzipped dump per run, stored on any filesystem disk, with its own rotation and a failure email. Pick Spatie's package if you also need file backups.
 
-**Can I keep backups on a different server?** Yes, that is what the disk option is for. Add an `s3`, `ftp` or `sftp` disk in `config/filesystems.php` and set `DB_BACKUP_DISK`.
+### Is the password visible in `ps` while the dump runs?
 
-**Why a `.sqlite` file and not SQL for SQLite?** `VACUUM INTO` writes a consistent, compacted copy of the database even while the app writes to it, with no extra tools. If you prefer plain SQL, set `DB_BACKUP_SQLITE_STRATEGY=cli` and install `sqlite3`.
+No. MySQL and MariaDB get it from a temporary option file (mode 0600, deleted afterwards) passed with `--defaults-extra-file`. PostgreSQL gets it in the `PGPASSWORD` environment variable of the child process. Tools are started with an argument list, never through a shell.
+
+### Who can read the dump while it is being made?
+
+Only the account that runs the command. The dump and its `.gz` are written to a fresh directory with mode 0700 inside the temp directory, the files are created with umask 0077 (mode 0600, and the dump tools inherit that umask), and the directory is removed when the backup finishes or fails. On Windows these Unix modes do not apply; the files inherit the temp folder's ACL.
+
+### Are backups encrypted?
+
+No, encryption is not built in. The stored file is a plain (gzipped) dump, so anyone who can read the disk can read your data. Use a disk with server-side encryption (for example an S3 bucket with SSE enabled), restrict who can access the disk, or encrypt the stored files with your own tooling.
+
+### Does a MySQL dump lock my tables?
+
+The default options include `--single-transaction`, which takes a consistent snapshot of InnoDB tables without locking them. MyISAM tables are still locked while they are read.
+
+### Shared hosting without `mysqldump`?
+
+The command needs the dump tool. On cPanel hosts it is usually available at `/usr/bin/mysqldump`; set `DB_BACKUP_MYSQLDUMP` to the full path if `PATH` differs for cron jobs.
+
+### How do I back up two databases?
+
+Schedule the command once per connection: `db:backup --connection=mysql` and `db:backup --connection=analytics`. Rotation is per connection.
+
+### Can I keep backups on a different server?
+
+Yes, that is what the disk option is for. Add an `s3`, `ftp` or `sftp` disk in `config/filesystems.php` and set `DB_BACKUP_DISK`.
+
+### Why a `.sqlite` file and not SQL for SQLite?
+
+`VACUUM INTO` writes a consistent, compacted copy of the database even while the app writes to it, with no extra tools. If you prefer plain SQL, set `DB_BACKUP_SQLITE_STRATEGY=cli` and install `sqlite3`.
 
 ## Testing
 
