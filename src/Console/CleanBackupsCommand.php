@@ -31,7 +31,7 @@ final class CleanBackupsCommand extends Command
         foreach (['daily', 'weekly', 'monthly'] as $bucket) {
             $value = $this->option($bucket);
 
-            if ($value !== null && (! is_numeric($value) || (int) $value < 0)) {
+            if ($value !== null && preg_match('/^\d+$/', (string) $value) !== 1) {
                 $this->components->error("--{$bucket} must be zero or a positive whole number.");
 
                 return self::INVALID;
