@@ -96,6 +96,17 @@ final class ListAndCleanCommandsTest extends TestCase
         $this->artisan('db:backup:clean', ['--weekly' => 'many'])->assertFailed();
     }
 
+    public function test_clean_refuses_counts_that_are_not_whole_numbers(): void
+    {
+        foreach (['1.5', '-1', '1e2', ' 2', '0x1'] as $value) {
+            $this->artisan('db:backup:clean', ['--daily' => $value])
+                ->expectsOutputToContain('--daily must be zero or a positive whole number.')
+                ->assertExitCode(2);
+        }
+
+        $this->assertCount(8, Storage::disk('backups')->allFiles(), 'Nothing may be deleted.');
+    }
+
     public function test_backup_cleans_afterwards_unless_told_not_to(): void
     {
         $work = $this->temporaryDirectory();
