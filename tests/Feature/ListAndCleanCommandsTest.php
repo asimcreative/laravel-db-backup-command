@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AsimCreative\DbBackup\Tests\Feature;
 
 use AsimCreative\DbBackup\Tests\TestCase;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 
@@ -130,5 +131,53 @@ final class ListAndCleanCommandsTest extends TestCase
             ['2026-12-18', '2026-12-17', '2026-12-16'],
             $this->manager()->list()->map(fn ($backup) => $backup->createdAt->format('Y-m-d'))->all(),
         );
+    }
+
+    public function test_a_failed_delete_is_reported_and_not_counted_as_deleted(): void
+    {
+        $this->useDiskThatCannotDelete();
+
+        $this->artisan('db:backup:clean')
+            ->expectsOutputToContain('Rotation failed: Could not delete every old backup on the [backups] disk.')
+            ->doesntExpectOutputToContain('Deleted 2')
+            ->assertFailed();
+
+        $this->artisan('db:backup:clean', ['--dry-run' => true])->assertSuccessful();
+    }
+
+    public function test_backup_says_that_the_backup_was_saved_when_only_rotation_fails(): void
+    {
+        $work = $this->temporaryDirectory();
+        $database = $work.DIRECTORY_SEPARATOR.'app.sqlite';
+        touch($database);
+        (new \PDO('sqlite:'.$database))->exec('CREATE TABLE t (id INTEGER)');
+
+        config()->set('database.connections.mysql', ['driver' => 'sqlite', 'database' => $database]);
+        config()->set('db-backup.temp_directory', $work);
+        Carbon::setTestNow('2026-12-17 01:00:00');
+        $this->useDiskThatCannotDelete();
+
+        $this->artisan('db:backup')
+            ->expectsOutputToContain('The backup was saved, but rotation failed')
+            ->assertFailed();
+
+        Storage::disk('backups')->assertExists('db-backups/mysql-2026-12-17-010000.sqlite.gz');
+    }
+
+    /**
+     * Like a bucket whose credentials may write but not delete, on a disk
+     * with "throw" => false.
+     */
+    private function useDiskThatCannotDelete(): void
+    {
+        $disk = Storage::disk('backups');
+
+        Storage::set('backups', new class($disk->getDriver(), $disk->getAdapter(), $disk->getConfig()) extends FilesystemAdapter
+        {
+            public function delete($paths): bool
+            {
+                return false;
+            }
+        });
     }
 }

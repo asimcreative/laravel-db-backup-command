@@ -35,6 +35,11 @@ final class BackupFailed extends RuntimeException
         return new self("Could not write [{$path}] to the [{$disk}] disk.");
     }
 
+    public static function rotationFailed(string $disk): self
+    {
+        return new self("Could not delete every old backup on the [{$disk}] disk. Check that the disk allows deleting files.");
+    }
+
     public static function because(string $reason): self
     {
         return new self($reason);

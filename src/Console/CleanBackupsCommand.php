@@ -8,6 +8,7 @@ use AsimCreative\DbBackup\Backup;
 use AsimCreative\DbBackup\BackupManager;
 use AsimCreative\DbBackup\RotationPolicy;
 use Illuminate\Console\Command;
+use Throwable;
 
 final class CleanBackupsCommand extends Command
 {
@@ -45,7 +46,14 @@ final class CleanBackupsCommand extends Command
         );
 
         $dryRun = (bool) $this->option('dry-run');
-        $result = $manager->clean($connection, $disk, $policy, $dryRun);
+
+        try {
+            $result = $manager->clean($connection, $disk, $policy, $dryRun);
+        } catch (Throwable $e) {
+            $this->components->error('Rotation failed: '.$e->getMessage());
+
+            return self::FAILURE;
+        }
 
         foreach ($result['delete'] as $backup) {
             $this->components->twoColumnDetail($backup->path, $dryRun ? '<fg=yellow>would delete</>' : '<fg=red>deleted</>');
