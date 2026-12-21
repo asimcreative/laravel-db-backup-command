@@ -108,6 +108,34 @@ final class DumpToolBackupTest extends TestCase
         $this->assertSame("-- PostgreSQL database dump\n", Storage::disk('backups')->get('db-backups/pgsql-2026-12-16-010000.sql'));
     }
 
+    public function test_a_database_url_overrides_the_single_settings_like_in_laravel(): void
+    {
+        // As in config/database.php: DB_URL is set, the other keys keep their defaults.
+        config()->set('database.connections.mysql.url', 'mysql://app%40eu:p%23ss@db.example.com:3307/shop_live');
+
+        $optionFile = null;
+
+        Process::fake(function (PendingProcess $process) use (&$optionFile) {
+            $optionFile = file_get_contents(substr((string) $this->argument($process->command, '--defaults-extra-file='), strlen('--defaults-extra-file=')));
+            file_put_contents(substr((string) $this->argument($process->command, '--result-file='), strlen('--result-file=')), 'x');
+
+            return Process::result();
+        });
+
+        $this->artisan('db:backup', ['--connection' => 'mysql'])->assertSuccessful();
+
+        Process::assertRan(function (PendingProcess $process): bool {
+            $command = $process->command;
+
+            return in_array('--host=db.example.com', $command, true)
+                && in_array('--port=3307', $command, true)
+                && in_array('--user=app@eu', $command, true)
+                && end($command) === 'shop_live';
+        });
+
+        $this->assertSame("[client]\npassword=\"p#ss\"\n", $optionFile);
+    }
+
     public function test_a_failing_dump_tool_fails_the_command_and_notifies(): void
     {
         Notification::fake();
