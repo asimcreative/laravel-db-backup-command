@@ -10,6 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - `db:backup:clean` now refuses `--daily`, `--weekly` and `--monthly` values that are not whole numbers (such as `1.5`, `1e2` or `0x1`) instead of silently rounding them and deleting backups with the wrong count.
 - Connections configured with a database URL (`DB_URL`, the `url` key in `config/database.php`) are now backed up correctly. The URL was ignored, so the dump tool got the default host, user and database (for example `root` on `127.0.0.1`) and failed, or dumped another database.
+- `db:backup:clean` and `db:backup` no longer say "Deleted" when the disk could not delete the old backups. On a disk with `'throw' => false` (the Laravel default) a refused delete was ignored, so old backups could pile up unnoticed. Both commands now print the reason and exit with a failure code; `db:backup` says that the new backup itself was saved.
 
 ## 1.0.1 - 2026-12-16
 

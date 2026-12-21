@@ -145,7 +145,7 @@ php artisan db:backup --no-gzip
 php artisan db:backup --no-clean
 ```
 
-The command exits with a non-zero code when the backup fails, so the scheduler and your monitoring see the failure.
+The command exits with a non-zero code when the backup or the rotation after it fails, so the scheduler and your monitoring see the failure.
 
 ### db:backup:list
 

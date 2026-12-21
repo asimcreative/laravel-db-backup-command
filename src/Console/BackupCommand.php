@@ -37,7 +37,14 @@ final class BackupCommand extends Command
         $this->components->twoColumnDetail('Size', $backup->humanSize());
 
         if (! $this->option('no-clean') && $manager->shouldCleanAfterBackup()) {
-            $result = $manager->clean($connection, $disk);
+            try {
+                $result = $manager->clean($connection, $disk);
+            } catch (Throwable $e) {
+                $this->components->error('The backup was saved, but rotation failed: '.$e->getMessage());
+
+                return self::FAILURE;
+            }
+
             $this->components->twoColumnDetail('Old backups removed', (string) count($result['delete']));
         }
 

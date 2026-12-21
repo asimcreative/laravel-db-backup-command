@@ -124,6 +124,8 @@ final class BackupManager
      * Apply the rotation policy and delete the backups it does not keep.
      *
      * @return array{keep: list<Backup>, delete: list<Backup>}
+     *
+     * @throws BackupFailed When the disk could not delete every old backup
      */
     public function clean(?string $connection = null, ?string $disk = null, ?RotationPolicy $policy = null, bool $dryRun = false): array
     {
@@ -133,7 +135,13 @@ final class BackupManager
         $result = $policy->apply($this->list($connection, $disk));
 
         if (! $dryRun && $result['delete'] !== []) {
-            $this->disk($disk)->delete(array_map(static fn (Backup $backup): string => $backup->path, $result['delete']));
+            $paths = array_map(static fn (Backup $backup): string => $backup->path, $result['delete']);
+
+            // Disks with "throw" => false, the Laravel default, report a
+            // failed delete only through the return value.
+            if ($this->disk($disk)->delete($paths) === false) {
+                throw BackupFailed::rotationFailed($disk);
+            }
         }
 
         return $result;
