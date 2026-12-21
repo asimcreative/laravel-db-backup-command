@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Fixed
 
 - `db:backup:clean` now refuses `--daily`, `--weekly` and `--monthly` values that are not whole numbers (such as `1.5`, `1e2` or `0x1`) instead of silently rounding them and deleting backups with the wrong count.
+- Connections configured with a database URL (`DB_URL`, the `url` key in `config/database.php`) are now backed up correctly. The URL was ignored, so the dump tool got the default host, user and database (for example `root` on `127.0.0.1`) and failed, or dumped another database.
 
 ## 1.0.1 - 2026-12-16
 

@@ -16,6 +16,7 @@ use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Filesystem\Factory as FilesystemFactory;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Collection;
+use Illuminate\Support\ConfigurationUrlParser;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -172,6 +173,10 @@ final class BackupManager
         if (! is_array($settings)) {
             throw BackupFailed::unknownConnection($connection);
         }
+
+        // DB_URL ("url") wins over the single settings, as in Laravel's own
+        // DatabaseManager. Otherwise the dump would use the default host.
+        $settings = (new ConfigurationUrlParser)->parseConfiguration($settings);
 
         // Use the write host when read/write splitting is configured.
         if (isset($settings['write']) && is_array($settings['write'])) {
