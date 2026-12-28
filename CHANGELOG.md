@@ -4,6 +4,12 @@ All notable changes to `asimcreative/laravel-db-backup-command` are documented i
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Fixed
+
+- `db:backup` and `db:backup:list` showed a backup just under the next unit, such as 1,048,575 bytes, as `1,024.0 KB`. It now shows `1.0 MB`.
+
 ## 1.0.2 - 2026-12-21
 
 ### Fixed

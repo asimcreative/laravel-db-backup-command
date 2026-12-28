@@ -77,6 +77,12 @@ final class Backup
             $unit++;
         }
 
+        // 1023.96 KB would print as 1,024.0 KB: move up to the next unit instead.
+        if ($unit > 0 && $unit < count($units) - 1 && round($size, 1) >= 1024) {
+            $size /= 1024;
+            $unit++;
+        }
+
         return $unit === 0 ? $this->size.' B' : number_format($size, 1).' '.$units[$unit];
     }
 }
