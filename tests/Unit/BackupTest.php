@@ -49,5 +49,7 @@ final class BackupTest extends TestCase
         $this->assertSame('-', (new Backup('local', 'x', 'mysql', $date))->humanSize());
         $this->assertSame('512 B', (new Backup('local', 'x', 'mysql', $date, 512))->humanSize());
         $this->assertSame('1.5 MB', (new Backup('local', 'x', 'mysql', $date, 1572864))->humanSize());
+        $this->assertSame('1.0 MB', (new Backup('local', 'x', 'mysql', $date, 1048575))->humanSize());
+        $this->assertSame('1,023.9 KB', (new Backup('local', 'x', 'mysql', $date, 1048473))->humanSize());
     }
 }
